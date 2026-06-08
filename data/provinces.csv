@@ -1,0 +1,23 @@
+province_code,province_name,region,capital_city,established,area_km2,population_2011_census,population_2024_est,dominant_language_groups,primary_economic_drivers,terrain_type
+NCD,National Capital District,Southern (Papua),Port Moresby,1975,240,364125,520000,"Motu, Tok Pisin, English","Government, services, retail, port logistics, finance",Coastal urban
+CEN,Central,Southern (Papua),Port Moresby (admin),1975,29998,269756,330000,"Motu, Mekeo, Kuni, Goilala","Subsistence agriculture, rubber, copra, fisheries, oil palm",Coastal-to-mountain
+GUL,Gulf,Southern (Papua),Kerema,1975,34472,158197,195000,"Toaripi, Kerewo, Purari, Kiwai","Subsistence agriculture, sago, logging, planned LNG (Papua LNG)",Deltaic swamp
+MBA,Milne Bay,Southern (Papua),Alotau,1975,14345,276512,340000,"Dobu, Suau, Wedau, Misima","Copra, oil palm, gold (Misima legacy), tourism, fisheries",Island archipelago
+ORO,Oro (Northern),Southern (Papua),Popondetta,1975,22735,186309,230000,"Orokaiva, Binandere, Ewage","Oil palm, cocoa, subsistence agriculture",Coastal-volcanic
+WES,Western (Fly),Southern (Papua),Daru,1975,98189,201351,255000,"Kiwai, Gogodala, Awin, Yonggom","Ok Tedi copper-gold mine, sago, barramundi fisheries",Lowland river basin
+SHI,Southern Highlands,Highlands,Mendi,1975,15089,510245,640000,"Huli, Mendi (Angal), Kewa","PNG LNG (Hides), coffee, subsistence agriculture",Highland valleys
+HEL,Hela,Highlands,Tari,2012,10498,249449,420000,"Huli, Duna, Bogaia","PNG LNG (Hides gas conditioning), subsistence agriculture",Highland valleys
+ENG,Enga,Highlands,Wabag,1975,12800,432045,560000,"Enga (Engan)","Porgera gold mine, coffee, subsistence agriculture",High alpine valleys
+WHI,Western Highlands,Highlands,Mount Hagen,1975,4299,362850,470000,"Melpa (Medlpa), Hagen","Coffee, tea, fresh produce, transport hub",Highland basin
+JIW,Jiwaka,Highlands,Banz/Kurumul,2012,4798,343987,430000,"Wahgi (Middle Wahgi), Jimi","Coffee, tea, subsistence agriculture",Wahgi Valley
+CHI,Chimbu (Simbu),Highlands,Kundiawa,1975,6112,376473,470000,"Kuman, Chimbu, Sinasina","Coffee, subsistence agriculture, vegetables",Steep highland gorges
+EHI,Eastern Highlands,Highlands,Goroka,1975,11157,579825,720000,"Kamano, Gahuku, Benabena, Fore","Coffee, fresh produce, university/research hub",Highland plateau
+MOR,Morobe,Momase,Lae,1975,33705,674810,820000,"Yabem, Kâte, Bukawa, Watut","Lae port (national logistics hub), gold (Wafi-Golpu planned), oil palm, timber",Coast-to-highland
+MAD,Madang,Momase,Madang,1975,28886,493906,610000,"Amele, Bel, Rai Coast tongues","Tuna canneries, oil palm, cocoa, copra, tourism",Coastal-mountain
+ESE,East Sepik,Momase,Wewak,1975,43426,450530,560000,"Abelam, Iatmul, Boiken, Sepik tongues","Sepik River sago/fisheries, cocoa, vanilla, rubber",River basin/coast
+WSE,West Sepik (Sandaun),Momase,Vanimo,1975,36300,248411,310000,"One, Skou, Border tongues","Logging, subsistence agriculture, fisheries",Coast-to-border mountains
+MAN,Manus,Islands,Lorengau,1975,2100,60485,76000,"Titan, Lou, Manus tongues","Fisheries, copra, regional processing centre legacy",Small island
+NIR,New Ireland,Islands,Kavieng,1975,9557,194067,245000,"Nalik, Kuanua-related, Lihir tongues","Lihir gold mine, fisheries, copra, oil palm",Long narrow island
+ENB,East New Britain,Islands,Kokopo,1975,15816,328369,415000,"Kuanua (Tolai), Baining","Cocoa, copra, oil palm, tourism, Rabaul volcano legacy",Volcanic peninsula
+WNB,West New Britain,Islands,Kimbe,1975,21000,264264,335000,"Nakanai, Kove, Bariai","Oil palm (largest in PNG), copra, timber, fisheries",Volcanic-coastal
+BOU,Autonomous Region of Bougainville,Islands,Buka (Arawa planned),1975/2002,9300,249358,300000,"Nasioi, Halia, Telei, Buin tongues","Cocoa, copra, alluvial gold, dormant Panguna copper",Island/mountainous

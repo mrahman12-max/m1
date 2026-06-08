@@ -1,0 +1,30 @@
+{
+  "project": "The Comprehensive Atlas and Socio-Economic Blueprint of Papua New Guinea (PNG)",
+  "status": "complete",
+  "last_updated": "2026-06-08",
+  "branch": "claude/png-atlas-encyclopedia-li5s1m",
+  "phases": {
+    "phase_1_architecture": "complete",
+    "phase_2_generation": "complete",
+    "phase_3_review": "complete"
+  },
+  "deliverables": {
+    "atlas": [
+      { "file": "atlas/00_index.md", "status": "done", "role": "Index, reading guide, region/province quick reference, caveats" },
+      { "file": "atlas/01_geopolitical_and_colonial_history.md", "status": "done", "role": "Pre-colonial societies, colonial carve-up, independence, modern political structure" },
+      { "file": "atlas/02_geography_and_biodiversity.md", "status": "done", "role": "Tectonics, physiographic regions, Wallacea biogeography, biodiversity, hazards" },
+      { "file": "atlas/03_linguistic_and_cultural_anthropology.md", "status": "done", "role": "840+ languages, Trans-New Guinea phylum, Tok Pisin, wantok, big-man governance" },
+      { "file": "atlas/04_macroeconomics_and_extractive_industries.md", "status": "done", "role": "Dual economy, resource curse, Porgera/Ok Tedi/Bougainville case studies, LNG era" },
+      { "file": "atlas/05_sovereign_governance_and_bougainville.md", "status": "done", "role": "22 provinces, Westminster framework, Bougainville war/peace/referendum" },
+      { "file": "atlas/06_infrastructure_and_geographic_isolation.md", "status": "done", "role": "No Moresby-Highlands road, aviation, maritime, energy, subsea cables" }
+    ],
+    "data": [
+      { "file": "data/provinces.csv", "status": "done", "role": "22 provinces tabular: capital, region, area, population, languages, economy" },
+      { "file": "data/provinces.json", "status": "done", "role": "Structured provincial model with national totals and region groupings" },
+      { "file": "data/languages.csv", "status": "done", "role": "Representative languages by family, speakers, vitality" },
+      { "file": "data/economic_indicators.csv", "status": "done", "role": "Headline macro/demographic/development indicators" }
+    ]
+  },
+  "resume_instructions": "All planned files are complete. To extend: add per-province deep-dive files under atlas/provinces/, a glossary (atlas/07_glossary.md), or a timeline dataset under data/. Update this checkpoint's deliverables array when adding files.",
+  "notes": "Population figures beyond the 2011 census are projections and contested; economic figures are approximate order-of-magnitude values reflecting PNG's large informal economy."
+}

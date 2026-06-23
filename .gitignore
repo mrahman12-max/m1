@@ -9,6 +9,23 @@ build/
 dist/
 *.spec
 
+# Docs build
+docs/_build/
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.toc
+*.out
+*.fls
+*.fdb_latexmk
+docs/math/theory.pdf
+
+# Data / experiment outputs
+*.parquet
+mlruns/
+outputs/
+
 # Editors
 .vscode/
 .idea/

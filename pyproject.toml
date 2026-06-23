@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gabriel-slam"
+version = "0.1.0"
+description = "Gabriel: a self-aware UAV SLAM stack that predicts and eliminates its own failure envelope."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Gabriel contributors" }]
+keywords = ["slam", "uav", "drone", "orb-slam3", "dfnet", "failure-prediction", "visual-odometry"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+# Core deps: enough to run the FULL study + self-aware controller in mock mode,
+# and to execute the entire test suite. No native/C++/GPU stacks required.
+dependencies = [
+    "numpy>=1.23",
+    "scipy>=1.9",
+    "pyyaml>=6.0",
+    "pandas>=1.5",
+]
+
+[project.optional-dependencies]
+# Each extra maps to a tier of the integration thesis. All are import-guarded so
+# their absence never breaks the core mock-mode pipeline.
+opt = ["pypose", "theseus-ai", "gtsam", "kornia"]            # differentiable / MAP / feature-metric
+ml = ["scikit-learn", "lightgbm", "gymnasium", "stable-baselines3"]  # predictor + learned policy
+viz = ["rerun-sdk", "matplotlib", "seaborn"]                 # visualization
+sim = ["airsim", "flightmare", "gym-pybullet-drones"]        # simulators (isaacsim installed separately via Omniverse)
+eval = ["evo"]                                               # trajectory metrics
+exp = ["hydra-core", "omegaconf", "mlflow"]                  # sweep orchestration + tracking
+docs = ["sphinx", "myst-parser", "sphinx-autodoc-typehints", "furo"]
+dev = ["pytest>=7", "pytest-cov", "ruff", "mypy"]
+all = [
+    "scikit-learn", "lightgbm", "kornia", "matplotlib", "seaborn",
+    "hydra-core", "omegaconf", "evo",
+]
+
+[project.scripts]
+gabriel = "gabriel.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/mrahman12-max/m1"
+Documentation = "https://github.com/mrahman12-max/m1/tree/main/docs"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gabriel"]
+
+[tool.pytest.ini_options]
+addopts = "--doctest-modules -q"
+testpaths = ["tests", "src/gabriel"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

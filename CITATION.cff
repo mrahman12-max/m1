@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use Gabriel, please cite it."
+title: "Gabriel: A Self-Aware UAV SLAM Stack that Predicts and Eliminates its own Failure Envelope"
+version: 0.1.0
+date-released: 2026-06-23
+license: MIT
+authors:
+  - family-names: "Gabriel contributors"
+keywords:
+  - SLAM
+  - UAV
+  - failure prediction
+  - ORB-SLAM3
+  - DFNet
+  - visual odometry
+references:
+  - type: article
+    title: "DFNet: Enhance Absolute Pose Regression with Direct Feature Matching"
+    year: 2022
+    notes: "ECCV 2022; global localizer backend."
+  - type: article
+    title: "ORB-SLAM3: An Accurate Open-Source Library for Visual, Visual-Inertial and Multi-Map SLAM"
+    year: 2021
+    notes: "Local odometry backend."

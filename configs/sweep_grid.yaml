@@ -1,0 +1,14 @@
+# Default failure-envelope sweep (the "study" half).
+# Axes are reconfigurable -- this is the canonical 2-D (pitch_rate x velocity) grid.
+# Consumed by gabriel.study.run_sweep via SweepSpec.
+sweep:
+  axes: [pitch_rate, velocity]
+  grid:
+    pitch_rate: {start: 0.0, stop: 3.0, num: 12}   # rad/s
+    velocity:   {start: 0.5, stop: 6.0, num: 12}   # m/s
+  duration: 3.0      # seconds per condition
+  dt: 0.05           # 20 Hz
+  seed: 0
+characterize:
+  bins: 12
+  threshold: 0.5     # tau defining the envelope superlevel set

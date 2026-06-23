@@ -1,0 +1,14 @@
+# Self-aware controller configuration (the "algorithm" half).
+predictor:
+  axes: [pitch_rate, velocity]
+  model: logistic          # logistic | lookup | (gru/lightgbm with extras)
+policy:
+  tau_on: 0.6              # engage the global anchor at/above this predicted risk
+  tau_off: 0.3            # relax back toward odometry below this risk (hysteresis)
+  dwell: 5                # min steps engaged before relaxing
+fusion:
+  backend: ekf            # ekf | gtsam | differentiable
+  process_cov: 1.0e-3
+  anchor_cov: 1.0e-2
+localizer:
+  noise: 0.05             # mock global-localizer position noise [m]

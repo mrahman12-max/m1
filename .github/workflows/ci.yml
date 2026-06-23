@@ -1,0 +1,57 @@
+name: Gabriel CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Mock-mode tests + doctests (core deps only)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Gabriel (core + dev)
+        run: pip install -e ".[dev]"
+      - name: Run test suite (incl. "code == math" doctests)
+        run: pytest
+      - name: Smoke-test the CLI
+        run: |
+          gabriel info
+          gabriel sweep
+          gabriel study
+
+  docs:
+    name: Build documentation site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install docs extras
+        run: pip install -e ".[docs]"
+      - name: Build Sphinx HTML
+        run: sphinx-build -b html docs docs/_build/html
+
+  manual:
+    name: Compile the LaTeX theory manual
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install TeX Live
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends latexmk texlive-latex-extra texlive-science
+      - name: Compile manual
+        run: bash scripts/build_manual.sh
+      - name: Upload PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: gabriel-theory-pdf
+          path: docs/math/theory.pdf

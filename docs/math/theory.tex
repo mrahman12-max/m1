@@ -1,0 +1,360 @@
+% Gabriel theory manual -- "down to the atom".
+% Build:  latexmk -pdf theory.tex   (or)   pdflatex theory.tex
+% Deliberately minimal package set so it compiles on a stock TeX Live.
+\documentclass[11pt]{report}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{bm}
+
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\SE}{\mathrm{SE}}
+\newcommand{\Simg}{\mathrm{Sim}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\so}{\mathfrak{so}}
+\newcommand{\se}{\mathfrak{se}}
+\newcommand{\hatop}[1]{#1^{\wedge}}
+\newcommand{\veeop}[1]{#1^{\vee}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\Ad}{\mathrm{Ad}}
+\newcommand{\tr}{\mathrm{tr}}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem{theorem}{Theorem}[chapter]
+
+\title{\textbf{Gabriel}\\[2mm]
+A Self-Aware UAV SLAM Stack that Predicts and Eliminates\\ its own Failure Envelope\\[4mm]
+\large Mathematical Theory Manual}
+\author{Gabriel contributors}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% ======================================================================
+\chapter{Overview and notation}
+\label{ch:intro}
+
+Gabriel estimates the pose of an agile UAV by combining a \emph{local odometry}
+provider (e.g.\ ORB-SLAM3) with a \emph{global localizer} (e.g.\ DFNet). Its novelty
+is a controller that \textbf{predicts} when the local front end is about to fail---from
+the drone's live flight state---and \textbf{pre-empts} that failure by switching or
+blending to the global localizer \emph{before} tracking is lost. This manual derives
+every algorithm in the library from first principles; each result names the
+\texttt{gabriel} function and unit test that realize it, so ``code $=$ math'' is
+machine-checked.
+
+\paragraph{Frames.} We use a world frame $W$, a body frame $B$, and a camera frame $C$.
+A pose ${}^{W}T_{B}\in\SE(3)$ maps body coordinates to world coordinates. We write a
+pose as the homogeneous matrix
+\begin{equation}
+T=\begin{bmatrix} R & t\\ \bm 0^\top & 1\end{bmatrix},\qquad R\in\SO(3),\ t\in\R^3.
+\label{eq:pose}
+\end{equation}
+
+\paragraph{Twists.} A body twist is $\xi=(\rho,\phi)\in\R^6$ with translation part
+$\rho$ \emph{first} and rotation part $\phi$ second. We adopt the \textbf{right}
+perturbation convention $T\leftarrow T\exp(\hatop\xi)$.
+
+% ======================================================================
+\chapter{Lie groups $\SO(3)$ and $\SE(3)$}
+\label{ch:lie}
+\emph{Code: \texttt{gabriel.math.lie}. Tests: \texttt{tests/test\_lie.py}.}
+
+\section{The hat map}
+For $\phi=(\phi_1,\phi_2,\phi_3)\in\R^3$,
+\begin{equation}
+\hatop\phi=\begin{bmatrix}0&-\phi_3&\phi_2\\ \phi_3&0&-\phi_1\\ -\phi_2&\phi_1&0\end{bmatrix}\in\so(3),
+\label{eq:hat}
+\end{equation}
+and $\veeop{(\cdot)}$ is its inverse. Note $\hatop\phi\,a=\phi\times a$.
+
+\section{Exponential and logarithm on $\SO(3)$}
+With $\theta=\norm\phi$ and $K=\hatop{(\phi/\theta)}$, Rodrigues' formula is
+\begin{equation}
+R=\exp(\hatop\phi)=I+\sin\theta\,K+(1-\cos\theta)K^2 .
+\label{eq:so3exp}
+\end{equation}
+Inverting, for $R$ with $\theta=\arccos\!\big(\tfrac{\tr R-1}{2}\big)\in(0,\pi)$,
+\begin{equation}
+\log(R)=\frac{\theta}{2\sin\theta}\,\veeop{(R-R^\top)} .
+\label{eq:so3log}
+\end{equation}
+The cases $\theta\to0$ and $\theta\to\pi$ require the Taylor / axis-recovery branches
+implemented in \texttt{log\_so3}.
+
+\section{The left Jacobian}
+\begin{equation}
+J_l(\phi)=I+\frac{1-\cos\theta}{\theta^2}\hatop\phi+\frac{\theta-\sin\theta}{\theta^3}(\hatop\phi)^2 .
+\label{eq:leftjac}
+\end{equation}
+
+\section{Exponential and logarithm on $\SE(3)$}
+For $\xi=(\rho,\phi)$,
+\begin{equation}
+\exp(\hatop\xi)=\begin{bmatrix} \exp(\hatop\phi) & J_l(\phi)\,\rho\\ \bm 0^\top & 1\end{bmatrix},
+\qquad
+\log(T)=\begin{bmatrix} J_l(\phi)^{-1} t\\ \phi\end{bmatrix},\ \phi=\log(R).
+\label{eq:se3explog}
+\end{equation}
+
+\section{The adjoint}
+The adjoint $\Ad_T\in\R^{6\times6}$ satisfies $\Ad_T\,\xi=\veeop{\big(\log(T\exp(\hatop\xi)T^{-1})\big)}$:
+\begin{equation}
+\Ad_T=\begin{bmatrix} R & \hatop t\,R\\ \bm 0 & R\end{bmatrix}.
+\label{eq:adjoint}
+\end{equation}
+
+% ======================================================================
+\chapter{Rotation parametrizations}
+\label{ch:rot}
+Unit quaternions $q=(\bm v,w)$ relate to rotation matrices by
+$R(q)=I+2w\hatop{\bm v}+2(\hatop{\bm v})^2$. We use \texttt{scipy.spatial.transform}
+for conversions on the differentiable path; the manual's $\exp/\log$ above are the
+canonical maps used throughout Gabriel.
+
+% ======================================================================
+\chapter{Camera geometry}
+\label{ch:cam}
+\emph{Code: \texttt{gabriel.math.camera}.}
+
+A pinhole camera with intrinsics $K=\mathrm{diag}(f_x,f_y,1)$ (plus principal point)
+projects a camera-frame point $X=(X,Y,Z)$ to pixels
+\begin{equation}
+\pi(X)=\Big(f_x\tfrac{X}{Z}+c_x,\ f_y\tfrac{Y}{Z}+c_y\Big).
+\label{eq:proj}
+\end{equation}
+Its Jacobian, central to feature-metric refinement, is
+\begin{equation}
+\frac{\partial\pi}{\partial X}=
+\begin{bmatrix} f_x/Z & 0 & -f_x X/Z^2\\ 0 & f_y/Z & -f_y Y/Z^2\end{bmatrix}.
+\label{eq:projjac}
+\end{equation}
+
+% ======================================================================
+\chapter{Local odometry: ORB-SLAM3 essentials}
+\label{ch:orb}
+ORB-SLAM3 minimizes reprojection error over poses and points,
+\begin{equation}
+\min_{T,\{X_j\}}\sum_{i,j}\rho\!\left(\norm{u_{ij}-\pi\!\big(T^{-1}X_j\big)}_{\Sigma_{ij}}^2\right),
+\label{eq:ba}
+\end{equation}
+with $\rho$ a robust (Huber) kernel. Tracking is \emph{lost} when too few inliers
+survive geometric verification---the event Gabriel predicts. Relocalization uses
+DBoW2 place recognition followed by MLPnP. We treat ORB-SLAM3 as a black-box
+\texttt{LocalOdometryProvider}; only its relative pose and lost flag are consumed.
+
+% ======================================================================
+\chapter{Absolute pose regression: DFNet}
+\label{ch:dfnet}
+DFNet regresses an absolute pose $\hat T$ and a dense feature map $F$ from a single
+RGB image. Training combines a pose loss and a \emph{feature-metric} loss
+\begin{equation}
+\mathcal L=\norm{\hat t-t^\star}+\beta\,\angle(\hat q,q^\star)
++\gamma\sum_p\norm{F_{\text{real}}(p)-F_{\text{synth}}(p)},
+\label{eq:dfnetloss}
+\end{equation}
+the last term closing the domain gap to NeRF-synthesized views. Because $\hat T$ does
+not depend on inter-frame tracking, it stays valid where ORB-SLAM3 fails---the basis
+for using it as Gabriel's global anchor.
+
+% ======================================================================
+\chapter{$\Simg(3)$ frame alignment (Umeyama)}
+\label{ch:umeyama}
+\emph{Code: \texttt{gabriel.math.umeyama}. Tests: \texttt{tests/test\_sim3.py}.}
+
+The local and global frames differ by a similarity $(s,R,t)$. Given correspondences
+$\{(x_i,y_i)\}_{i=1}^N$ we solve
+\begin{equation}
+\min_{s>0,R\in\SO(3),t}\ \frac1N\sum_i\norm{y_i-(sRx_i+t)}^2 .
+\label{eq:umeyama}
+\end{equation}
+Let $\bar x,\bar y$ be the centroids, $\sigma_x^2=\tfrac1N\sum_i\norm{x_i-\bar x}^2$, and
+$\Sigma=\tfrac1N\sum_i (y_i-\bar y)(x_i-\bar x)^\top=UDV^\top$ (SVD). With
+$S=\mathrm{diag}(1,1,\det(UV^\top))$ to exclude reflections,
+\begin{equation}
+R=USV^\top,\qquad s=\frac{\tr(DS)}{\sigma_x^2},\qquad t=\bar y-sR\bar x .
+\label{eq:umeyamasol}
+\end{equation}
+The test \texttt{test\_recovers\_known\_sim3} verifies exact recovery of a planted
+transform.
+
+% ======================================================================
+\chapter{Feature-metric pose refinement}
+\label{ch:fmr}
+\emph{Code: \texttt{gabriel.rescue.featuremetric\_refine}.}
+
+We refine a coarse pose $T(\xi)$ by aligning live and reference feature maps. The
+residual for a 3D point $X$ is
+\begin{equation}
+r(\xi)=F_{\text{live}}\!\big(\pi(T(\xi)X)\big)-F_{\text{ref}} .
+\label{eq:fmr}
+\end{equation}
+Linearizing about $\xi=0$ with the right perturbation $T\exp(\hatop{\delta\xi})$,
+the Jacobian factorizes by the chain rule
+\begin{equation}
+J=\underbrace{\nabla F}_{\text{image grad}}\cdot
+\underbrace{\frac{\partial\pi}{\partial X}}_{\text{Eq.~\ref{eq:projjac}}}\cdot
+\underbrace{\frac{\partial (T X)}{\partial\delta\xi}}_{[\,I\ \ -\hatop{(TX)}\,]} .
+\label{eq:fmrjac}
+\end{equation}
+Gauss--Newton then iterates $\delta\xi=-(J^\top J+\lambda I)^{-1}J^\top r$,
+$T\leftarrow T\exp(\hatop{\delta\xi})$, the Levenberg--Marquardt damping $\lambda$
+ensuring descent. The test drives a toy residual to its target.
+
+% ======================================================================
+\chapter{Error-state EKF on $\SE(3)$}
+\label{ch:ekf}
+\emph{Code: \texttt{gabriel.fusion.ekf}. Tests: \texttt{tests/test\_fusion.py}.}
+
+State: nominal pose $T$ and covariance $P\in\R^{6\times6}$ in the right tangent space.
+
+\paragraph{Prediction.} A relative odometry increment $\Delta$ propagates
+\begin{equation}
+T\leftarrow T\,\Delta,\qquad P\leftarrow P+Q,
+\label{eq:ekfpred}
+\end{equation}
+with process noise $Q$ (drift grows with distance travelled).
+
+\paragraph{Update.} An absolute measurement $T_{\text{meas}}$ with noise $R$ yields the
+right-invariant innovation $\nu=\log(T^{-1}T_{\text{meas}})$, Kalman gain
+$K=P(P+R)^{-1}$, and
+\begin{equation}
+T\leftarrow T\exp\!\big(\hatop{(K\nu)}\big),\qquad P\leftarrow(I-K)P .
+\label{eq:ekfupd}
+\end{equation}
+The test shows intermittent drift-free anchors keep the fused estimate near ground
+truth while pure odometry diverges.
+
+% ======================================================================
+\chapter{IMU preintegration}
+\label{ch:imu}
+Between keyframes $i,j$ the preintegrated measurements (Forster et al.) are
+\begin{align}
+\Delta R_{ij}&=\textstyle\prod_k\exp\!\big(\hatop{(\tilde\omega_k-b^g)}\Delta t\big),\\
+\Delta v_{ij}&=\textstyle\sum_k \Delta R_{ik}(\tilde a_k-b^a)\Delta t,\\
+\Delta p_{ij}&=\textstyle\sum_k\big[\Delta v_{ik}\Delta t+\tfrac12\Delta R_{ik}(\tilde a_k-b^a)\Delta t^2\big],
+\label{eq:imu}
+\end{align}
+with first-order bias-update Jacobians so re-integration is avoided when biases change.
+These factors enter the GTSAM backend (Ch.~\ref{ch:map}).
+
+% ======================================================================
+\chapter{MAP factor-graph fusion}
+\label{ch:map}
+The maximum-a-posteriori estimate minimizes the negative log posterior, a sum of
+squared Mahalanobis residuals,
+\begin{equation}
+X^\star=\arg\min_X\sum_k \norm{r_k(X)}_{\Sigma_k}^2 ,
+\label{eq:map}
+\end{equation}
+solved by Gauss--Newton / Levenberg--Marquardt; the information matrix is
+$\Lambda=\sum_k J_k^\top\Sigma_k^{-1}J_k$. GTSAM provides this accurately but is not
+differentiable---hence the pairing with PyPose in Ch.~\ref{ch:e2e}.
+
+% ======================================================================
+\chapter{The failure-envelope formalism}
+\label{ch:env}
+\emph{Code: \texttt{gabriel.envelope}. Tests: \texttt{tests/test\_envelope.py}.}
+
+\begin{definition}[Flight state]
+$s\in\R^d$ collects SI, appearance-invariant descriptors of motion: pitch, pitch-rate,
+speed, angular-rate magnitude, and a motion-blur / optical-flow proxy.
+\end{definition}
+
+\begin{definition}[Failure field]
+$p_{\text{fail}}(s)=\Pr[\text{tracking lost}\mid s]$, estimated by binning labelled
+samples: $\hat p_{\text{fail}}(c)=\frac{\#\text{failures in cell }c}{\#\text{samples in }c}$.
+\end{definition}
+
+\begin{definition}[Failure envelope and its volume]
+For threshold $\tau$, the envelope is the superlevel set
+$\mathcal E_\tau=\{s: p_{\text{fail}}(s)\ge\tau\}$, and its \emph{volume}
+\begin{equation}
+V(\mathcal E_\tau)=\sum_{c}\mathbb 1[\hat p_{\text{fail}}(c)\ge\tau]\,\mathrm{vol}(c)
+\label{eq:envvol}
+\end{equation}
+is the scalar objective the controller is designed to shrink.
+\end{definition}
+
+Because $s$ is in physical units, an envelope measured in one simulator is directly
+comparable to another's---the property that makes Gabriel sim-agnostic.
+
+% ======================================================================
+\chapter{The failure predictor}
+\label{ch:pred}
+\emph{Code: \texttt{gabriel.core.predictor}. Tests: \texttt{tests/test\_predictor\_policy.py}.}
+
+The default model is logistic regression $\hat p=\sigma(w^\top \tilde s+b)$ on
+standardized features $\tilde s$, fit by minimizing binary cross-entropy
+\begin{equation}
+\mathcal L(w,b)=-\frac1N\sum_i\Big[y_i\log\hat p_i+(1-y_i)\log(1-\hat p_i)\Big],
+\label{eq:bce}
+\end{equation}
+with gradients $\nabla_w\mathcal L=\tfrac1N\tilde S^\top(\hat p-y)$,
+$\nabla_b\mathcal L=\overline{(\hat p-y)}$. Calibration uses temperature scaling; proper
+scoring (Brier, log-loss) measures reliability. A temporal GRU/TCN models the
+\emph{approach} to failure $p_{\text{fail}}(s_t\mid s_{t-k:t})$. A predictor can also be
+read directly off a binned envelope (a calibrated lookup), realizing the
+study\,$\to$\,algorithm loop with no extra training.
+
+% ======================================================================
+\chapter{The switching/blending policy}
+\label{ch:pol}
+\emph{Code: \texttt{gabriel.core.policy}.}
+
+Modes $\mathcal M=\{\textsc{odom},\textsc{refine},\textsc{fuse},\textsc{reloc}\}$. To
+avoid chattering, engagement is governed by a \textbf{hysteresis automaton} with
+$\tau_{\text{on}}>\tau_{\text{off}}$ and a dwell time $D$:
+\begin{equation}
+\text{engage \textsc{fuse} when } \mathrm{risk}\ge\tau_{\text{on}};\quad
+\text{relax to \textsc{odom} only when } \mathrm{risk}<\tau_{\text{off}}\ \text{for}\ \ge D\ \text{steps}.
+\label{eq:hyst}
+\end{equation}
+A reported loss hard-overrides to \textsc{reloc}. When blending, the weight on the
+global anchor follows risk-scaled inverse-variance fusion
+\begin{equation}
+\alpha=\mathrm{risk}\cdot\frac{1/\sigma_a^2}{1/\sigma_a^2+1/\sigma_o^2}.
+\label{eq:blend}
+\end{equation}
+Crucially $\mathrm{risk}$ is \emph{predicted}, so \textsc{fuse} engages \emph{before}
+the loss event---the pre-emption that shrinks the envelope.
+
+% ======================================================================
+\chapter{End-to-end differentiable training}
+\label{ch:e2e}
+Treating fusion as an inner optimizer $x^\star(\theta)=\arg\min_x g(x,\theta)$, the
+controller parameters $\theta$ are trained to minimize a trajectory loss
+\begin{equation}
+L(\theta)=\underbrace{\mathrm{ATE}}_{\text{accuracy}}+\lambda\,\underbrace{\text{switch-cost}}_{\text{stability}} .
+\label{eq:e2e}
+\end{equation}
+Gradients flow through $x^\star$ either by unrolling Gauss--Newton steps or, exactly,
+via the implicit function theorem
+\begin{equation}
+\frac{\partial x^\star}{\partial\theta}=-\Big(\nabla^2_{xx}g\Big)^{-1}\nabla^2_{x\theta}g ,
+\label{eq:ift}
+\end{equation}
+which PyPose / Theseus provide. GTSAM supplies the accurate forward MAP solution;
+PyPose supplies $\partial/\partial\theta$---each cancels the other's weakness.
+
+% ======================================================================
+\chapter{Evaluation metrics}
+\label{ch:eval}
+\emph{Code: \texttt{gabriel.envelope.metrics}.}
+
+\paragraph{ATE.} After optional $\Simg(3)$ alignment,
+$\mathrm{ATE}=\sqrt{\tfrac1N\sum_i\norm{p^{\text{est}}_i-p^{\text{gt}}_i}^2}$.
+A purely \emph{aligned} ATE can mask drift, so Gabriel also reports the \emph{unaligned}
+error and the failure-specific metrics below.
+
+\paragraph{RPE.} Over a gap $\Delta$,
+$\mathrm{RPE}=\big(\tfrac1M\sum_i\norm{\log(\,(P^{\text{gt}}_{i,i+\Delta})^{-1}P^{\text{est}}_{i,i+\Delta})}^2\big)^{1/2}$.
+
+\paragraph{Failure metrics.} Tracking-loss rate (fraction of lost frames) and the
+\textbf{envelope-volume reduction} $1-V(\mathcal E^{\text{ctrl}})/V(\mathcal E^{\text{base}})$,
+the headline number, with bootstrap confidence intervals. Per-library ablations attribute
+the reduction to each component, validating the weakness-cancellation thesis.
+
+\end{document}
